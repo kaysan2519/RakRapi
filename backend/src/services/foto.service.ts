@@ -136,26 +136,27 @@ export async function bacaFoto(key: string) {
     type: "authenticated",
     expires_at: Math.floor(Date.now() / 1000) + 60,
   });
-  let respons: Response | undefined;
   for (let percobaan = 0; percobaan < 2; percobaan++) {
+    let respons: Response;
     try {
-      respons = await fetch(urlPrivat, { signal: AbortSignal.timeout(30000) });
-      if (respons.ok || respons.status === 404) break;
-    } catch {
-      if (percobaan === 1) {
-        throw new KesalahanKatalog(503, "Penyimpanan foto belum tersedia.");
+      respons = await fetch(urlPrivat, {
+        signal: AbortSignal.timeout(percobaan === 0 ? 30000 : 60000),
+      });
+      if (respons.ok) {
+        const hasil = { bytes: Buffer.from(await respons.arrayBuffer()), mime };
+        if (hasil.bytes.length) {
+          simpanCache(key, hasil);
+          return hasil;
+        }
+      } else {
+        await respons.body?.cancel();
       }
+    } catch {
+      continue;
     }
+    if (respons.status === 404) throw new KesalahanKatalog(404, "Foto tidak ditemukan.");
   }
-  if (!respons || respons.status === 404) {
-    throw new KesalahanKatalog(404, "Foto tidak ditemukan.");
-  }
-  if (!respons.ok) {
-    throw new KesalahanKatalog(503, "Penyimpanan foto belum tersedia.");
-  }
-  const hasil = { bytes: Buffer.from(await respons.arrayBuffer()), mime };
-  simpanCache(key, hasil);
-  return hasil;
+  throw new KesalahanKatalog(503, "Penyimpanan foto belum tersedia.");
 }
 
 async function masihDipakai(key: string): Promise<boolean> {

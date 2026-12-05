@@ -32,6 +32,7 @@ class RakRapiApi {
   Future<http.Response> _kirim(
     http.BaseRequest request, {
     bool privat = true,
+    Duration batasWaktu = const Duration(seconds: 40),
   }) async {
     final tokenPermintaan = token;
     if (privat && tokenPermintaan != null) {
@@ -42,7 +43,7 @@ class RakRapiApi {
       respons = await request
           .send()
           .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 40));
+          .timeout(batasWaktu);
     } on TimeoutException {
       throw const KesalahanApi(
         'API belum merespons. Periksa koneksi lalu coba lagi.',
@@ -101,7 +102,11 @@ class RakRapiApi {
       return _cacheFoto[path]!;
     }
     final request = http.Request('GET', _uriFoto(path));
-    final bytes = (await _kirim(request)).bodyBytes;
+    final respons = await _kirim(
+      request,
+      batasWaktu: const Duration(seconds: 105),
+    );
+    final bytes = respons.bodyBytes;
     if (_cacheFoto.length > 80) _cacheFoto.clear();
     _cacheFoto[path] = bytes;
     return bytes;

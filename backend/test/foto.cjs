@@ -238,6 +238,26 @@ test('Penyimpanan lokal terisolasi menyimpan dan membaca byte foto identik (PNG,
   }
 });
 
+test('Unduhan yang putus setelah header dicoba ulang dan hanya hasil lengkap masuk cache', async (t) => {
+  const key = '09fe2771-9786-433b-a913-17d861318268.png';
+  let panggilan = 0;
+  const bytes = Buffer.from('isi respons lengkap');
+  t.mock.method(globalThis, 'fetch', async () => {
+    panggilan++;
+    if (panggilan === 1) {
+      return new Response(new ReadableStream({
+        start(controller) { controller.error(new Error('koneksi terputus')); },
+      }));
+    }
+    return new Response(bytes);
+  });
+  await denganEnvFoto({ CLOUDINARY_CLOUD_NAME: 'a', CLOUDINARY_API_KEY: 'b', CLOUDINARY_API_SECRET: 'c' }, async () => {
+    assert.deepEqual((await bacaFoto(key)).bytes, bytes);
+    assert.deepEqual((await bacaFoto(key)).bytes, bytes);
+    assert.equal(panggilan, 2);
+  });
+});
+
 test('Pemilihan mode penyimpanan foto aman (UPLOAD_DIR paksa lokal, Cloudinary lengkap aktif, parsial 503)', async () => {
   await denganEnvFoto({}, () => assert.equal(memakaiCloudinary(), false));
   await denganEnvFoto(
