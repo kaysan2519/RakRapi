@@ -1,20 +1,28 @@
 # RakRapi untuk Android
 
-Jalankan MySQL Laragon dan backend RakRapi di port 3000. Di PowerShell, buka emulator Pixel 8 jika belum aktif, lalu tunggu sampai layar Android siap.
+Build membaca `API_URL` dari `--dart-define`. Nilai bawaan source adalah `http://127.0.0.1:3000/api`. Gunakan backend yang sudah menerima migrasi 10 untuk menguji saldo, antrean, refund, dan distribusi bansos. Untuk menjalankan emulator Pixel 8 di PowerShell gunakan perintah berikut.
 
 ```powershell
 Set-Location C:\Users\Kaysan\UjiLevel\frontend
 C:\flutter\bin\flutter.bat emulators --launch Pixel_8
 ```
 
+Build QA dengan skema terpisah perlu menyertakan `--dart-define=API_DATABASE=<nama_skema_qa>` bersama `API_URL`. Gunakan nama skema yang dikembalikan endpoint `/api/health` QA.
+
+Untuk menguji login, top-up simulasi, riwayat dan QR dari layar Flutter sampai ke Aiven, jalankan perintah ini dari folder `frontend` saat backend QA aktif di port 3107. Tes membuat akun uji baru di skema QA dan memeriksa saldo tetap nol setelah QR dibuka.
+
+```powershell
+$skemaQa = (Invoke-RestMethod http://127.0.0.1:3107/api/health).nama_database
+flutter test --no-pub test/dompet_aiven_test.dart "--dart-define=API_DATABASE=$skemaQa"
+```
+
 Untuk menjalankan aplikasi pada emulator yang sudah siap:
 
 ```powershell
-& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5554 reverse tcp:3000 tcp:3000
-C:\flutter\bin\flutter.bat run -d emulator-5554
+C:\flutter\bin\flutter.bat run -d emulator-5554 --dart-define=API_URL=http://10.0.2.2:3000/api
 ```
 
-Penerusan port membuat `http://127.0.0.1:3000/api` di Android mengarah ke backend laptop. Pada perangkat Android lain, gunakan ID yang ditampilkan oleh `flutter devices` pada kedua perintah. Alamat API juga bisa diatur lewat `--dart-define=API_URL=...`.
+Untuk memakai HP, ganti `emulator-5554` dengan ID dari `flutter devices`. Untuk demo dengan backend lokal, nyalakan backend di port 3000, jalankan `adb reverse tcp:3000 tcp:3000` pada perangkat tersebut, lalu tambahkan `--dart-define=API_URL=http://127.0.0.1:3000/api` ke perintah Flutter.
 
 Masuk sebagai pemilik, buka **Tambah barang**, lalu pilih kategori. **Tambah kategori** di formulir langsung memilih kategori yang baru disimpan. Isi nama, harga rupiah per satuan dan stok, pilih botol atau kg, lalu pilih foto JPEG/PNG dari galeri (maksimal 5 MiB dan 16 megapiksel). Setelah **Simpan**, aplikasi membuka detail berdasarkan ID dari API. Untuk membaca barang sebagai pegawai, kembali ke daftar, pilih **Keluar**, lalu masuk dengan akun pegawai.
 

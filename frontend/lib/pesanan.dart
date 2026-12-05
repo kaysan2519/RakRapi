@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import 'api.dart';
 import 'katalog.dart';
+import 'transaksi.dart';
+import 'widgets/kode_transaksi.dart';
 import 'theme/app_theme.dart';
 import 'widgets/keadaan_kosong.dart';
 
@@ -46,6 +48,27 @@ class _DaftarPesananState extends State<DaftarPesanan> {
     appBar: AppBar(
       title: Text(widget.toko ? 'Kelola pesanan' : 'Pesanan saya'),
       actions: [
+        IconButton(
+          tooltip: widget.toko ? 'Meja kasir' : 'Saldo RakRapi',
+          icon: Icon(
+            widget.toko
+                ? Icons.point_of_sale
+                : Icons.account_balance_wallet_outlined,
+          ),
+          onPressed: () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => LayarSaldo(
+                  api: widget.api,
+                  toko: widget.toko,
+                  bukaPesanan: buka,
+                ),
+              ),
+            );
+            if (mounted) muat();
+          },
+        ),
         IconButton(
           tooltip: 'Muat ulang',
           onPressed: muat,
@@ -105,12 +128,13 @@ class _DaftarPesananState extends State<DaftarPesanan> {
             itemBuilder: (_, i) {
               final p = list[i];
               final status = p['status'].toString();
-              final statusBayar =
-                  (p['status_pembayaran'] ?? 'Belum dibayar').toString();
-              final metode =
-                  (p['metode_pembayaran'] ?? 'Bayar di kasir').toString();
+              final statusBayar = (p['status_pembayaran'] ?? 'Belum dibayar')
+                  .toString();
+              final metode = (p['metode_pembayaran'] ?? 'Bayar di kasir')
+                  .toString();
               final kode =
-                  (p['kode_pesanan'] ?? 'RR-${p['id'].toString().padLeft(4, '0')}')
+                  (p['kode_pesanan'] ??
+                          'RR-${p['id'].toString().padLeft(4, '0')}')
                       .toString();
               final items = ((p['item'] as List?) ?? const []).cast<Json>();
 
@@ -272,6 +296,56 @@ class _DetailPesananState extends State<DetailPesanan> {
     });
   }
 
+  Future<void> refund(Json p) async {
+    final kunci = kunciTransaksi();
+    final items = (p['item'] as List).cast<Json>();
+    final viaSaldo = p['metode_pembayaran'] == 'Saldo RakRapi';
+    final ok = await formTransaksi(
+      context,
+      judul: 'Pengembalian dana',
+      tombol: 'Catat pengembalian',
+      info: viaSaldo
+          ? 'Dana dikreditkan ke saldo pembeli. Isi jumlah barang yang dikembalikan.'
+          : 'Kembalikan uang lewat metode pembayaran asal terlebih dahulu. Catat bukti dan jumlah barang.',
+      kolom: {
+        for (final i in items)
+          "${i['id']}": "${i['nama_barang']} (${i['satuan']})",
+        'alasan': 'Alasan pengembalian',
+        if (!viaSaldo) 'bukti': 'Referensi bukti pengembalian',
+        if (p['status'] != 'Menunggu konfirmasi')
+          'stok': 'Barang kembali layak jual? Ya / Tidak',
+      },
+      angka: {for (final i in items) "${i['id']}"},
+      kirim: (v) async {
+        final pilihan = <Json>[];
+        final stok = (v['stok'] ?? 'tidak').toLowerCase();
+        if (!['ya', 'tidak'].contains(stok)) {
+          throw const KesalahanApi('Isi Ya atau Tidak untuk stok.');
+        }
+        for (final i in items) {
+          final n = v["${i['id']}"]?.replaceAll(',', '.');
+          if (n != null && n.isNotEmpty && n != '0') {
+            pilihan.add({
+              'detail_id': i['id'],
+              'jumlah': n,
+              'kembali_stok': stok == 'ya',
+            });
+          }
+        }
+        if (pilihan.isEmpty || (v['alasan'] ?? '').isEmpty) {
+          throw const KesalahanApi('Isi jumlah barang dan alasan.');
+        }
+        await widget.api.aksiTransaksi("pesanan/${p['id']}/refund", {
+          'kunci': kunci,
+          'item': pilihan,
+          'alasan': v['alasan'],
+          'bukti': v['bukti'],
+        });
+      },
+    );
+    if (ok && mounted) muat();
+  }
+
   Future<void> jalankanAksi({
     required String judulDialog,
     required String isiDialog,
@@ -343,10 +417,9 @@ class _DetailPesananState extends State<DetailPesanan> {
         }
         final p = hasil.requireData;
         final status = p['status'].toString();
-        final statusBayar =
-            (p['status_pembayaran'] ?? 'Belum dibayar').toString();
-        final metode =
-            (p['metode_pembayaran'] ?? 'Bayar di kasir').toString();
+        final statusBayar = (p['status_pembayaran'] ?? 'Belum dibayar')
+            .toString();
+        final metode = (p['metode_pembayaran'] ?? 'Bayar di kasir').toString();
         final lunas = statusBayar == 'Sudah dibayar';
         final kode =
             (p['kode_pesanan'] ?? 'RR-${p['id'].toString().padLeft(4, '0')}')
@@ -415,12 +488,18 @@ class _DetailPesananState extends State<DetailPesanan> {
                 ),
                 child: Text(
                   status == 'Menunggu konfirmasi'
-                      ? 'Menunggu konfirmasi pegawai. Jangan transfer sebelum pesanan dikonfirmasi.'
+                      ? (metode == 'QR simulasi'
+                            ? 'Simulasi tercatat. Pilih bayar di kasir untuk melanjutkan pesanan.'
+                            : metode == 'Transfer bank'
+                            ? 'Tunggu konfirmasi pegawai sebelum transfer.'
+                            : 'Menunggu konfirmasi pegawai.')
                       : status == 'Dikonfirmasi'
                       ? 'Pesanan sedang disiapkan pegawai. Tunggu hingga status Siap diambil.'
                       : status == 'Siap diambil'
                       ? 'Pesanan siap diambil di kasir toko! Tunjukkan nomor pesanan $kode.'
-                      : 'Pesanan selesai dan pembayaran telah diverifikasi. Terima kasih!',
+                      : status == 'Dibatalkan'
+                      ? 'Pesanan dibatalkan dan dana dikembalikan.'
+                      : 'Pesanan selesai dan pembayaran telah diverifikasi.',
                   style: const TextStyle(fontSize: 13, color: hijauTua),
                 ),
               ),
@@ -504,7 +583,8 @@ class _DetailPesananState extends State<DetailPesanan> {
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Text(
-                          '${stokTampil({'stok': r['jumlah'], 'satuan': r['satuan']})} × ${hargaRupiah(r['harga_rupiah'])}',
+                          "${stokTampil({'stok': r['jumlah']})} × ${hargaRupiah(r['harga_rupiah'])}"
+                          "${(num.tryParse('${r['jumlah_refund']}') ?? 0) > 0 ? "\nSisa untuk diserahkan: ${stokTampil({'stok': r['sisa_jumlah']})} ${r['satuan']}" : ''}",
                         ),
                         trailing: Text(
                           hargaRupiah(r['subtotal_rupiah']),
@@ -533,10 +613,59 @@ class _DetailPesananState extends State<DetailPesanan> {
                 ),
               ),
             ),
+            if (p['antrean'] != null)
+              ListTile(
+                title: Text("Antrean A-${p['id']}"),
+                subtitle: Text(p['antrean'].toString()),
+                trailing: IconButton(
+                  tooltip: 'Kode antrean',
+                  icon: const Icon(Icons.qr_code),
+                  onPressed: () =>
+                      tampilkanKode(context, 'Antrean kasir', "A-${p['id']}"),
+                ),
+              ),
+            TextButton.icon(
+              onPressed: () =>
+                  tampilkanKode(context, 'Identifikasi pesanan', kode),
+              icon: const Icon(Icons.qr_code),
+              label: const Text('Kode pesanan'),
+            ),
+            if (metode == 'QR simulasi' && !widget.toko) ...[
+              OutlinedButton(
+                onPressed: () => tampilkanKode(
+                  context,
+                  'Simulasi pembayaran',
+                  "SP-${p['id']}",
+                  keterangan:
+                      "${hargaRupiah(p['total_rupiah'])} · ${p['status_qr']}\nBatas ${p['batas_qr']} (waktu server)\nSimulasi internal. Tidak menerima pembayaran.",
+                ),
+                child: const Text('Tampilkan QR simulasi'),
+              ),
+              TextButton(
+                onPressed: () => jalankanAksi(
+                  judulDialog: 'Bayar di kasir?',
+                  isiDialog: 'Pesanan akan masuk antrean kasir.',
+                  aksi: () =>
+                      widget.api.aksiTransaksi("pesanan/${p['id']}/kasir", {}),
+                  pesanSukses: 'Pesanan masuk antrean.',
+                ),
+                child: const Text('Lanjut bayar di kasir'),
+              ),
+            ],
+            for (final r in (p['refund'] as List? ?? []))
+              ListTile(
+                title: Text("Refund · ${hargaRupiah(r['nominal'])}"),
+                subtitle: Text("${r['status']} · ${r['alasan']}"),
+              ),
+            if (p['boleh_refund'] == true && lunas && status != 'Dibatalkan')
+              OutlinedButton(
+                onPressed: sibuk ? null : () => refund(p),
+                child: const Text('Kembalikan dana'),
+              ),
             if (pesan != null) PesanGagal(pesan!),
             if (widget.toko) ...[
               const SizedBox(height: 16),
-              if (status == 'Menunggu konfirmasi')
+              if (status == 'Menunggu konfirmasi' && metode != 'QR simulasi')
                 FilledButton(
                   onPressed: sibuk
                       ? null
@@ -545,7 +674,8 @@ class _DetailPesananState extends State<DetailPesanan> {
                           isiDialog:
                               'Stok produk akan dikurangi secara atomik setelah pesanan dikonfirmasi.',
                           aksi: () => widget.api.konfirmasiPesanan(widget.id),
-                          pesanSukses: 'Pesanan dikonfirmasi dan stok dikurangi.',
+                          pesanSukses:
+                              'Pesanan dikonfirmasi dan stok dikurangi.',
                         ),
                   child: Text(sibuk ? 'Memproses…' : 'Konfirmasi pesanan'),
                 ),
@@ -575,7 +705,8 @@ class _DetailPesananState extends State<DetailPesanan> {
                               : 'Pastikan pembayaran tunai di kasir telah diterima penuh.',
                           aksi: () =>
                               widget.api.verifikasiPembayaranPesanan(widget.id),
-                          pesanSukses: 'Pembayaran dicatat sebagai Sudah dibayar.',
+                          pesanSukses:
+                              'Pembayaran dicatat sebagai Sudah dibayar.',
                         ),
                   child: Text(
                     metode == 'Transfer bank'
