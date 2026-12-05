@@ -350,30 +350,6 @@ class RakRapiApi {
           ))['data']
           as Json;
 
-  Future<Json> cariKode(String kode) async =>
-      (await _json(
-            'GET',
-            '/transaksi/kode/${Uri.encodeComponent(kode)}',
-          ))['data']
-          as Json;
-
-  Future<Json> saldo() async =>
-      (await _json('GET', '/transaksi/saldo'))['data'] as Json;
-
-  Future<List<Json>> antreanKasir() async =>
-      ((await _json('GET', '/transaksi/antrean'))['data'] as List).cast<Json>();
-
-  Future<Json> aksiTransaksi(String jalur, Json isi) async =>
-      (await _json('POST', '/transaksi/$jalur', isi: isi))['data'] as Json;
-
-  Future<Json> serahkanBansos(int id, String kode) async =>
-      (await _json(
-            'POST',
-            '/bansos/pengajuan/$id/serahkan',
-            isi: {'kode': kode},
-          ))['data']
-          as Json;
-
   // --- Bansos & Pengajuan ---
   Future<List<Json>> daftarBansos() async =>
       ((await _json('GET', '/bansos'))['data'] as List).cast<Json>();
@@ -407,17 +383,12 @@ class RakRapiApi {
   Future<Json> ajukanBansos(
     int programId,
     String namaPemohon,
-    String keterangan, [
-    Map<String, String>? kondisi,
-  ]) async =>
+    String keterangan,
+  ) async =>
       (await _json(
             'POST',
             '/bansos/$programId/ajukan',
-            isi: {
-              'nama_pemohon': namaPemohon,
-              'keterangan': keterangan,
-              'kondisi': ?kondisi,
-            },
+            isi: {'nama_pemohon': namaPemohon, 'keterangan': keterangan},
           ))['data']
           as Json;
 
@@ -428,16 +399,11 @@ class RakRapiApi {
   Future<List<Json>> semuaPengajuanBansos() async =>
       ((await _json('GET', '/bansos/pengajuan'))['data'] as List).cast<Json>();
 
-  Future<Json> tinjauPengajuanBansos(
-    int id,
-    String status, {
-    required String verifikasi,
-    required String paket,
-  }) async =>
+  Future<Json> tinjauPengajuanBansos(int id, String status) async =>
       (await _json(
             'PATCH',
             '/bansos/pengajuan/$id',
-            isi: {'status': status, 'verifikasi': verifikasi, 'paket': paket},
+            isi: {'status': status},
           ))['data']
           as Json;
 

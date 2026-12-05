@@ -1,6 +1,6 @@
 # RakRapi untuk Android
 
-Build membaca `API_URL` dari `--dart-define`. Nilai bawaan source adalah `http://127.0.0.1:3000/api`. Gunakan backend yang sudah menerima migrasi 10 untuk menguji saldo, antrean, refund, dan distribusi bansos. Untuk menjalankan emulator Pixel 8 di PowerShell gunakan perintah berikut.
+Build membaca `API_URL` dari `--dart-define`. Nilai bawaan source adalah `http://127.0.0.1:3000/api`. Untuk menjalankan emulator Pixel 8 di PowerShell gunakan perintah berikut.
 
 ```powershell
 Set-Location C:\Users\Kaysan\UjiLevel\frontend
@@ -8,13 +8,6 @@ C:\flutter\bin\flutter.bat emulators --launch Pixel_8
 ```
 
 Build QA dengan skema terpisah perlu menyertakan `--dart-define=API_DATABASE=<nama_skema_qa>` bersama `API_URL`. Gunakan nama skema yang dikembalikan endpoint `/api/health` QA.
-
-Untuk menguji login, top-up simulasi, riwayat dan QR dari layar Flutter sampai ke Aiven, jalankan perintah ini dari folder `frontend` saat backend QA aktif di port 3107. Tes membuat akun uji baru di skema QA dan memeriksa saldo tetap nol setelah QR dibuka.
-
-```powershell
-$skemaQa = (Invoke-RestMethod http://127.0.0.1:3107/api/health).nama_database
-flutter test --no-pub test/dompet_aiven_test.dart "--dart-define=API_DATABASE=$skemaQa"
-```
 
 Untuk menjalankan aplikasi pada emulator yang sudah siap:
 

@@ -1,7 +1,4 @@
 import 'dart:typed_data';
-import 'dart:convert';
-import 'transaksi.dart';
-import 'widgets/kode_transaksi.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -12,32 +9,6 @@ import 'theme/app_theme.dart';
 import 'widgets/keadaan_kosong.dart';
 
 enum JenisLayanan { lowongan, bansos, pengumuman }
-
-const kolomPemohon = {
-  'alamat': 'Alamat tempat tinggal',
-  'kota': 'Kota / wilayah',
-  'kecamatan': 'Kecamatan',
-  'kelurahan': 'Kelurahan',
-  'rt_rw': 'RT / RW',
-  'nomor_rumah': 'Blok / nomor rumah',
-  'pekerjaan': 'Pekerjaan',
-  'penghasilan': 'Penghasilan per bulan (Rp)',
-  'sumber_penghasilan': 'Sumber penghasilan',
-  'penghasilan_keluarga': 'Penghasilan keluarga (opsional, Rp)',
-  'tanggungan': 'Jumlah tanggungan',
-  'kondisi_ekonomi': 'Kondisi ekonomi',
-};
-const kolomAturan = {
-  'wilayah': 'Wilayah prioritas',
-  'minimum': 'Penghasilan minimum (Rp)',
-  'maksimum': 'Penghasilan maksimum (Rp)',
-  'paket': 'Isi paket bantuan',
-  'jumlah': 'Jumlah barang per paket',
-  'prioritas': 'Prioritas kebutuhan',
-  'tanggungan_prioritas': 'Jumlah tanggungan untuk prioritas (opsional)',
-  'mulai': 'Mulai (YYYY-MM-DD)',
-  'akhir': 'Sampai (YYYY-MM-DD)',
-};
 
 class LayarLayananInfo extends StatefulWidget {
   const LayarLayananInfo({
@@ -61,8 +32,7 @@ class _LayarLayananInfoState extends State<LayarLayananInfo> {
   bool sibuk = false;
 
   String get _judulHalaman => switch (widget.jenis) {
-    JenisLayanan.lowongan =>
-      widget.pemilik ? 'Kelola lowongan' : 'Lowongan kerja',
+    JenisLayanan.lowongan => widget.pemilik ? 'Kelola lowongan' : 'Lowongan kerja',
     JenisLayanan.bansos => widget.pemilik ? 'Kelola bansos' : 'Bantuan sosial',
     JenisLayanan.pengumuman =>
       widget.pemilik ? 'Kelola pengumuman' : 'Pengumuman & promo',
@@ -122,9 +92,9 @@ class _LayarLayananInfoState extends State<LayarLayananInfo> {
     );
     if (mounted && simpan == true) {
       muatUlang();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Informasi berhasil disimpan.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Informasi berhasil disimpan.')));
     }
   }
 
@@ -235,30 +205,6 @@ class _LayarLayananInfoState extends State<LayarLayananInfo> {
   }
 
   Future<void> tinjauPengajuan(Json p, String statusBaru) async {
-    if (widget.jenis == JenisLayanan.bansos) {
-      final ok = await formTransaksi(
-        context,
-        judul: 'Verifikasi pengajuan',
-        tombol: statusBaru,
-        kolom: {
-          'verifikasi': 'Hasil pemeriksaan lapangan / bukti pendukung',
-          if (statusBaru == 'Disetujui') 'paket': 'Paket yang disetujui',
-        },
-        info: p['perlu_verifikasi_ulang'] == true
-            ? 'Periksa catatan lama dan pastikan bantuan belum pernah diserahkan sebelum menerbitkan kode.'
-            : "Rekomendasi: ${p['rekomendasi']}",
-        kirim: (v) async {
-          await widget.api.tinjauPengajuanBansos(
-            p['id'] as int,
-            statusBaru,
-            verifikasi: v['verifikasi'] ?? '',
-            paket: v['paket'] ?? '',
-          );
-        },
-      );
-      if (ok && mounted) muatUlang();
-      return;
-    }
     final yakin = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -281,12 +227,16 @@ class _LayarLayananInfoState extends State<LayarLayananInfo> {
     if (!mounted || yakin != true) return;
     setState(() => sibuk = true);
     try {
-      await widget.api.tinjauLamaran(p['id'] as int, statusBaru);
+      if (widget.jenis == JenisLayanan.lowongan) {
+        await widget.api.tinjauLamaran(p['id'] as int, statusBaru);
+      } else {
+        await widget.api.tinjauPengajuanBansos(p['id'] as int, statusBaru);
+      }
       if (mounted) {
         muatUlang();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Pengajuan ditandai $statusBaru.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Pengajuan ditandai $statusBaru.')));
       }
     } catch (e) {
       if (mounted) {
@@ -341,11 +291,13 @@ class _LayarLayananInfoState extends State<LayarLayananInfo> {
                 FilledButton.icon(
                   onPressed: () => bukaForm(),
                   icon: const Icon(Icons.add),
-                  label: Text(switch (widget.jenis) {
-                    JenisLayanan.lowongan => 'Tambah lowongan',
-                    JenisLayanan.bansos => 'Tambah program bansos',
-                    JenisLayanan.pengumuman => 'Tambah pengumuman / diskon',
-                  }),
+                  label: Text(
+                    switch (widget.jenis) {
+                      JenisLayanan.lowongan => 'Tambah lowongan',
+                      JenisLayanan.bansos => 'Tambah program bansos',
+                      JenisLayanan.pengumuman => 'Tambah pengumuman / diskon',
+                    },
+                  ),
                 ),
                 const SizedBox(height: 14),
               ],
@@ -361,40 +313,9 @@ class _LayarLayananInfoState extends State<LayarLayananInfo> {
                       'Informasi dari toko akan tampil di sini setelah ditambahkan.',
                 )
               else
-                for (final item in daftar) _kartuItem(item, daftarPengajuan),
-              if (!widget.pemilik &&
-                  widget.jenis == JenisLayanan.bansos &&
-                  daftarPengajuan.isNotEmpty) ...[
-                Text(
-                  'Riwayat bantuan',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                for (final p in daftarPengajuan)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(p['nama_program'].toString()),
-                    subtitle: Text(
-                      [
-                        p['diserahkan'] != null ? 'Diserahkan' : p['status'],
-                        p['paket_disetujui'],
-                        p['diserahkan'],
-                      ].whereType<String>().join(' · '),
-                    ),
-                    trailing: p['kode_ambil'] == null
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.qr_code),
-                            tooltip: 'Kode pengambilan',
-                            onPressed: () => tampilkanKode(
-                              context,
-                              'Pengambilan bantuan',
-                              p['kode_ambil'] as String,
-                            ),
-                          ),
-                  ),
-              ],
-              if (widget.pemilik &&
-                  widget.jenis != JenisLayanan.pengumuman) ...[
+                for (final item in daftar)
+                  _kartuItem(item, daftarPengajuan),
+              if (widget.pemilik && widget.jenis != JenisLayanan.pengumuman) ...[
                 const SizedBox(height: 16),
                 Text(
                   widget.jenis == JenisLayanan.lowongan
@@ -441,9 +362,8 @@ class _LayarLayananInfoState extends State<LayarLayananInfo> {
 
     Json? pengajuanSaya;
     if (!widget.pemilik && widget.jenis != JenisLayanan.pengumuman) {
-      final kunciFk = widget.jenis == JenisLayanan.lowongan
-          ? 'lowongan_id'
-          : 'program_id';
+      final kunciFk =
+          widget.jenis == JenisLayanan.lowongan ? 'lowongan_id' : 'program_id';
       for (final p in pengajuan) {
         if (p[kunciFk] == id) {
           pengajuanSaya = p;
@@ -522,11 +442,6 @@ class _LayarLayananInfoState extends State<LayarLayananInfo> {
                   ],
                   if (widget.jenis == JenisLayanan.bansos) ...[
                     const SizedBox(height: 6),
-                    if (item['aturan']?['mulai'] != null ||
-                        item['aturan']?['akhir'] != null)
-                      Text(
-                        "Pembagian: ${item['aturan']?['mulai'] ?? 'Tanpa tanggal mulai'} – ${item['aturan']?['akhir'] ?? 'Tanpa tanggal akhir'}",
-                      ),
                     const Text(
                       'Verifikasi dilakukan manual oleh pemilik toko; pengajuan tidak menjamin penerimaan.',
                       style: TextStyle(fontSize: 11, color: teksRedup),
@@ -609,10 +524,10 @@ class _LayarLayananInfoState extends State<LayarLayananInfo> {
   Widget _kartuPengajuanPemilik(Json p) {
     final status = p['status'].toString();
     final menunggu = status == 'Menunggu verifikasi';
-    final judulProgram = (p['judul_lowongan'] ?? p['nama_program'] ?? '')
-        .toString();
-    final namaPemohon = (p['nama_pelamar'] ?? p['nama_pemohon'] ?? '')
-        .toString();
+    final judulProgram =
+        (p['judul_lowongan'] ?? p['nama_program'] ?? '').toString();
+    final namaPemohon =
+        (p['nama_pelamar'] ?? p['nama_pemohon'] ?? '').toString();
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Card(
@@ -648,62 +563,13 @@ class _LayarLayananInfoState extends State<LayarLayananInfo> {
               const SizedBox(height: 4),
               Text(
                 '$namaPemohon (${p['email_warga'] ?? ''})',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
               Text(
                 (p['keterangan'] ?? '').toString(),
                 style: const TextStyle(fontSize: 12, color: teksRedup),
               ),
-              if (p['kondisi'] is Map)
-                ExpansionTile(
-                  title: const Text('Data verifikasi'),
-                  children: [
-                    for (final e in (p['kondisi'] as Map).entries)
-                      ListTile(
-                        dense: true,
-                        title: Text(kolomPemohon[e.key] ?? e.key.toString()),
-                        subtitle: Text(e.value.toString()),
-                      ),
-                    ListTile(
-                      title: const Text('Rekomendasi'),
-                      subtitle: Text(p['rekomendasi'].toString()),
-                    ),
-                  ],
-                ),
-              if (p['verifikasi'] != null)
-                Text("Verifikasi: ${p['verifikasi']}"),
-              if (p['perlu_verifikasi_ulang'] == true)
-                OutlinedButton(
-                  onPressed: () => tinjauPengajuan(p, 'Disetujui'),
-                  child: const Text('Verifikasi riwayat dan terbitkan kode'),
-                )
-              else if (widget.jenis == JenisLayanan.bansos &&
-                  status == 'Disetujui')
-                p['diserahkan'] != null
-                    ? Text("Diserahkan ${p['diserahkan']}")
-                    : TextButton(
-                        onPressed: () async {
-                          final ok = await formTransaksi(
-                            context,
-                            judul: 'Serahkan bantuan',
-                            tombol: 'Catat penyerahan',
-                            info: p['paket_disetujui']?.toString(),
-                            kolom: {'kode': 'Kode dari penerima'},
-                            kirim: (v) async {
-                              await widget.api.serahkanBansos(
-                                p['id'] as int,
-                                (v['kode'] ?? '').toUpperCase(),
-                              );
-                            },
-                          );
-                          if (ok && mounted) muatUlang();
-                        },
-                        child: const Text('Verifikasi kode pengambilan'),
-                      ),
               if (menunggu) ...[
                 const SizedBox(height: 10),
                 Row(
@@ -758,7 +624,6 @@ class FormAjukanWarga extends StatefulWidget {
 }
 
 class _FormAjukanWargaState extends State<FormAjukanWarga> {
-  final kondisi = <String, String>{};
   late final nama = TextEditingController(text: widget.namaAwal);
   final keterangan = TextEditingController();
   bool mengirim = false;
@@ -790,16 +655,10 @@ class _FormAjukanWargaState extends State<FormAjukanWarga> {
           keterangan.text.trim(),
         );
       } else {
-        if (kolomPemohon.keys.any(
-          (k) => k != 'penghasilan_keluarga' && (kondisi[k] ?? '').isEmpty,
-        )) {
-          throw const KesalahanApi('Lengkapi data calon penerima.');
-        }
         await widget.api.ajukanBansos(
           id,
           nama.text.trim(),
           keterangan.text.trim(),
-          kondisi,
         );
       }
       if (mounted) Navigator.pop(context, true);
@@ -855,28 +714,6 @@ class _FormAjukanWargaState extends State<FormAjukanWarga> {
             ),
           ),
           const SizedBox(height: 14),
-          if (!isLow)
-            for (final e in kolomPemohon.entries)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: TextFormField(
-                  enabled: !mengirim,
-                  maxLength: 300,
-                  keyboardType:
-                      [
-                        'penghasilan',
-                        'penghasilan_keluarga',
-                        'tanggungan',
-                      ].contains(e.key)
-                      ? TextInputType.number
-                      : TextInputType.text,
-                  decoration: InputDecoration(
-                    labelText: e.value,
-                    counterText: '',
-                  ),
-                  onChanged: (v) => kondisi[e.key] = v.trim(),
-                ),
-              ),
           TextField(
             controller: keterangan,
             enabled: !mengirim,
@@ -941,13 +778,14 @@ class _FormLayananInfoState extends State<FormLayananInfo> {
     text: (widget.data?['persyaratan'] ?? '').toString(),
   );
   late final tambahan = TextEditingController(
-    text: (widget.data?['info_tambahan'] ?? widget.data?['jenis_bantuan'] ?? '')
+    text: (widget.data?['info_tambahan'] ??
+            widget.data?['jenis_bantuan'] ??
+            '')
         .toString(),
   );
   late final lokasi = TextEditingController(
     text: (widget.data?['lokasi'] ?? 'Toko RakRapi').toString(),
   );
-  late final aturan = Map<String, String>.from(widget.data?['aturan'] ?? {});
   late final kuota = TextEditingController(
     text: (widget.data?['kuota'] ?? 20).toString(),
   );
@@ -1023,7 +861,6 @@ class _FormLayananInfoState extends State<FormLayananInfo> {
           fields['jenis_bantuan'] = tambahan.text.trim();
           fields['persyaratan'] = syarat.text.trim();
           fields['kuota'] = kuota.text.trim();
-          fields['aturan'] = jsonEncode(aturan);
           await widget.api.simpanBansos(fields, id: id, gambar: fotoBaru);
         case JenisLayanan.pengumuman:
           fields['judul'] = judul.text.trim();
@@ -1048,8 +885,7 @@ class _FormLayananInfoState extends State<FormLayananInfo> {
     final fotoUrlLama = widget.data?['foto_url']?.toString();
     final judulLayar = switch (widget.jenis) {
       JenisLayanan.lowongan => edit ? 'Edit lowongan' : 'Tambah lowongan',
-      JenisLayanan.bansos =>
-        edit ? 'Edit program bansos' : 'Tambah program bansos',
+      JenisLayanan.bansos => edit ? 'Edit program bansos' : 'Tambah program bansos',
       JenisLayanan.pengumuman =>
         edit ? 'Edit pengumuman' : 'Tambah pengumuman / diskon',
     };
@@ -1074,14 +910,8 @@ class _FormLayananInfoState extends State<FormLayananInfo> {
               initialValue: jenisPengumuman,
               decoration: const InputDecoration(labelText: 'Jenis informasi'),
               items: const [
-                DropdownMenuItem(
-                  value: 'Pengumuman',
-                  child: Text('Pengumuman'),
-                ),
-                DropdownMenuItem(
-                  value: 'Diskon',
-                  child: Text('Diskon / Promo'),
-                ),
+                DropdownMenuItem(value: 'Pengumuman', child: Text('Pengumuman')),
+                DropdownMenuItem(value: 'Diskon', child: Text('Diskon / Promo')),
                 DropdownMenuItem(
                   value: 'Informasi toko',
                   child: Text('Informasi toko'),
@@ -1128,16 +958,6 @@ class _FormLayananInfoState extends State<FormLayananInfo> {
             ),
           ],
           if (widget.jenis == JenisLayanan.bansos) ...[
-            for (final e in kolomAturan.entries)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: TextFormField(
-                  initialValue: aturan[e.key],
-                  enabled: !sibuk,
-                  decoration: InputDecoration(labelText: e.value),
-                  onChanged: (v) => aturan[e.key] = v.trim(),
-                ),
-              ),
             const SizedBox(height: 12),
             TextField(
               controller: kuota,
@@ -1193,9 +1013,7 @@ class _FormLayananInfoState extends State<FormLayananInfo> {
               borderRadius: BorderRadius.circular(14),
               child: Image.memory(fotoBaru!, height: 160, fit: BoxFit.cover),
             )
-          else if (!hapusFotoLama &&
-              fotoUrlLama != null &&
-              fotoUrlLama.isNotEmpty)
+          else if (!hapusFotoLama && fotoUrlLama != null && fotoUrlLama.isNotEmpty)
             FotoUrlPrivat(
               api: widget.api,
               fotoUrl: fotoUrlLama,
@@ -1455,8 +1273,7 @@ class _LayarPinPrioritasState extends State<LayarPinPrioritas> {
                 const KeadaanKosong(
                   ikon: Icons.push_pin_outlined,
                   judul: 'Belum ada informasi',
-                  penjelasan:
-                      'Buat informasi baru dari tombol di atas untuk dipin.',
+                  penjelasan: 'Buat informasi baru dari tombol di atas untuk dipin.',
                 )
               else
                 for (final item in terlihat)
@@ -1582,7 +1399,10 @@ class _LayarPinPrioritasState extends State<LayarPinPrioritas> {
               color: hijauTua,
             ),
           ),
-          Text(sub, style: const TextStyle(fontSize: 11, color: teksRedup)),
+          Text(
+            sub,
+            style: const TextStyle(fontSize: 11, color: teksRedup),
+          ),
         ],
       ),
     ),

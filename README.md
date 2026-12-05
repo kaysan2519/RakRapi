@@ -54,7 +54,7 @@ Sebelum memulai dari awal, pastikan perangkat memiliki:
 ```powershell
 git clone https://github.com/kaysan2519/RakRapi.git
 Set-Location RakRapi
-git switch feat/transaksi-dan-bansos
+git switch release/sesuai-srs
 ```
 
 ### Langkah 2 — Siapkan Database MySQL (`rakrapi`)

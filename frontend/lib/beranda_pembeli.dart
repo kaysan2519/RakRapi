@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'katalog.dart';
 import 'kategori.dart';
-import 'pesanan.dart';
-import 'transaksi.dart';
 import 'keranjang.dart';
 import 'layanan_info.dart';
 import 'pengelolaan_toko.dart';
@@ -80,9 +78,9 @@ class _BerandaPembeliTabState extends State<BerandaPembeliTab> {
   void tambahCepat(Json b) {
     final stokMaks = jumlahPerseribu(b['stok'].toString(), b['satuan']) ?? 0;
     if (stokMaks <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Stok produk sedang habis.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Stok produk sedang habis.')));
       return;
     }
     final lama = widget.keranjang.item[b['id']];
@@ -241,13 +239,9 @@ class _BerandaPembeliTabState extends State<BerandaPembeliTab> {
                         children: [
                           Icon(Icons.search, color: teksRedup, size: 20),
                           SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Cari beras, telur, minyak...',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: teksRedup, fontSize: 14),
-                            ),
+                          Text(
+                            'Cari beras, telur, minyak...',
+                            style: TextStyle(color: teksRedup, fontSize: 14),
                           ),
                         ],
                       ),
@@ -262,45 +256,64 @@ class _BerandaPembeliTabState extends State<BerandaPembeliTab> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Informasi penting yang dipin pemilik toko.',
+                      style: TextStyle(fontSize: 12, color: teksRedup),
+                    ),
                     const SizedBox(height: 10),
                     for (final pin in daftarPin) _kartuPin(pin),
                   ],
                   const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      FilledButton(
-                        onPressed: () => widget.onBukaKatalog(),
-                        child: const Text('Mulai belanja'),
-                      ),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.account_balance_wallet_outlined),
-                        label: const Text('Saldo RakRapi'),
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => LayarSaldo(
-                              api: widget.api,
-                              toko: false,
-                              bukaPesanan: (id) async {
-                                await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => DetailPesanan(
-                                      api: widget.api,
-                                      id: id,
-                                      toko: false,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: hijauTua,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'KEBUTUHAN HARIAN',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.1,
+                            color: Color(0xFFB7D6C4),
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Belanja dekat, lebih praktis.',
+                          style: TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Pesan sembako dari aplikasi, lalu ambil langsung di kasir toko.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFFD5E3DA),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: hijauTua,
+                            minimumSize: const Size(140, 42),
+                          ),
+                          onPressed: () => widget.onBukaKatalog(),
+                          icon: const Icon(Icons.arrow_forward, size: 16),
+                          label: const Text('Mulai belanja'),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 20),
                   const Text(
@@ -516,8 +529,9 @@ class _BerandaPembeliTabState extends State<BerandaPembeliTab> {
               Expanded(
                 child: FotoUrlPrivat(
                   api: widget.api,
-                  fotoUrl: (b['foto_url'] ?? '/api/barang/${b['id']}/foto')
-                      .toString(),
+                  fotoUrl:
+                      (b['foto_url'] ?? '/api/barang/${b['id']}/foto')
+                          .toString(),
                   tinggi: null,
                   fit: BoxFit.contain,
                   radius: 12,
@@ -624,9 +638,7 @@ class _AkunPembeliTabState extends State<AkunPembeliTab> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Keluar dari akun?'),
-        content: const Text(
-          'Anda perlu masuk kembali untuk mengakses RakRapi.',
-        ),
+        content: const Text('Anda perlu masuk kembali untuk mengakses RakRapi.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -702,10 +714,7 @@ class _AkunPembeliTabState extends State<AkunPembeliTab> {
             const SizedBox(height: 12),
             Card(
               child: ListTile(
-                leading: const Icon(
-                  Icons.storefront_outlined,
-                  color: hijauUtama,
-                ),
+                leading: const Icon(Icons.storefront_outlined, color: hijauUtama),
                 title: const Text(
                   'Informasi toko & pengambilan',
                   style: TextStyle(fontWeight: FontWeight.w700),

@@ -6,12 +6,12 @@ import 'package:google_fonts/google_fonts.dart';
 import '../api.dart';
 
 // Palet warna sesuai Prototype V3 RakRapi.
-const hijauTua = Color(0xFF122B22);
-const hijauUtama = hijauTua;
+const hijauTua = Color(0xFF112B21);
+const hijauUtama = Color(0xFF0D4935);
 const teksRedup = Color(0xFF63736B);
 const garisKartu = Color(0xFFE1E5DF);
-const latarAplikasi = Color(0xFFF6F6F3);
-const hijauLembut = Color(0xFFE8EFEA);
+const latarAplikasi = Color(0xFFF6F5F0);
+const hijauLembut = Color(0xFFE6EEE4);
 const latarGambar = Color(0xFFECEEE7);
 const merahPeringatan = Color(0xFFA43F32);
 const latarPeringatan = Color(0xFFF7E8E3);

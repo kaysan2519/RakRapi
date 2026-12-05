@@ -348,7 +348,11 @@ class _LayarKeranjangState extends State<LayarKeranjang> {
 }
 
 class LayarCheckout extends StatefulWidget {
-  const LayarCheckout({super.key, required this.api, required this.keranjang});
+  const LayarCheckout({
+    super.key,
+    required this.api,
+    required this.keranjang,
+  });
   final RakRapiApi api;
   final Keranjang keranjang;
 
@@ -388,19 +392,25 @@ class _LayarCheckoutState extends State<LayarCheckout> {
     });
     try {
       final keranjang = widget.keranjang;
-      final data = await widget.api.kirimPesanan(keranjang.kunciKirim, [
-        for (final i in keranjang.item.values)
-          {
-            'barang_id': i.barang['id'],
-            'satuan': i.barang['satuan'],
-            'jumlah': teksJumlah(i.jumlah).replaceAll(',', '.'),
-          },
-      ], metodePembayaran: metode);
+      final data = await widget.api.kirimPesanan(
+        keranjang.kunciKirim,
+        [
+          for (final i in keranjang.item.values)
+            {
+              'barang_id': i.barang['id'],
+              'satuan': i.barang['satuan'],
+              'jumlah': teksJumlah(i.jumlah).replaceAll(',', '.'),
+            },
+        ],
+        metodePembayaran: metode,
+      );
       keranjang.kosongkan();
       if (!mounted) return;
       await Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => LayarPesananBerhasil(pesanan: data)),
+        MaterialPageRoute(
+          builder: (_) => LayarPesananBerhasil(pesanan: data),
+        ),
       );
     } catch (e) {
       if (mounted) {
@@ -505,16 +515,6 @@ class _LayarCheckoutState extends State<LayarCheckout> {
                       aktif: !mengirim && rekeningTersedia,
                       onTap: () => setState(() => metode = 'Transfer bank'),
                     ),
-                    for (final pilihan in ['Saldo RakRapi', 'QR simulasi'])
-                      _pilihanBayar(
-                        judul: pilihan,
-                        sub: pilihan == 'Saldo RakRapi'
-                            ? 'Bayar sekarang dari saldo tersedia.'
-                            : 'Demo QR internal. Tidak menerima pembayaran.',
-                        dipilih: metode == pilihan,
-                        aktif: !mengirim,
-                        onTap: () => setState(() => metode = pilihan),
-                      ),
                     if (memuatToko)
                       const Padding(
                         padding: EdgeInsets.only(top: 8),
@@ -535,9 +535,7 @@ class _LayarCheckoutState extends State<LayarCheckout> {
                           children: [
                             Text(
                               'Bank: ${infoToko!['nama_bank']}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             Row(
                               children: [
@@ -560,9 +558,7 @@ class _LayarCheckoutState extends State<LayarCheckout> {
                                     );
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
-                                        content: Text(
-                                          'Nomor rekening disalin.',
-                                        ),
+                                        content: Text('Nomor rekening disalin.'),
                                       ),
                                     );
                                   },
@@ -611,9 +607,7 @@ class _LayarCheckoutState extends State<LayarCheckout> {
                             ),
                             Text(
                               hargaRupiah(i.subtotal),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ],
                         ),
@@ -682,7 +676,9 @@ class _LayarCheckoutState extends State<LayarCheckout> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              dipilih ? Icons.radio_button_checked : Icons.radio_button_off,
+              dipilih
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_off,
               color: dipilih ? hijauUtama : teksRedup,
               size: 20,
             ),
@@ -716,7 +712,8 @@ class LayarPesananBerhasil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kode = (pesanan['kode_pesanan'] ?? 'RR-${pesanan['id']}').toString();
+    final kode =
+        (pesanan['kode_pesanan'] ?? 'RR-${pesanan['id']}').toString();
     return Scaffold(
       body: SafeArea(
         child: Center(

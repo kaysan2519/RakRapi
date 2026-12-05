@@ -11,16 +11,13 @@ import { lowonganRouter } from "./routes/lowongan.routes";
 import { pengumumanRouter } from "./routes/pengumuman.routes";
 import { pesananRouter } from "./routes/pesanan.routes";
 
-import { transaksiRouter } from "./routes/transaksi.routes";
-
 export const app = express();
-app.use(aturCors)
+app.use(aturCors);
 app.use("/api", healthRouter);
 app.use("/api/auth", express.json({ limit: "8kb" }), akunRouter);
 app.use("/api/kategori", express.json({ limit: "8kb" }), kategoriRouter);
 app.use("/api/barang", express.json({ limit: "16kb" }), barangRouter);
 app.use("/api/pesanan", express.json({ limit: "64kb" }), pesananRouter);
-app.use("/api/transaksi", express.json({ limit: "16kb" }), transaksiRouter);
 app.use("/api/lowongan", express.json({ limit: "16kb" }), lowonganRouter);
 app.use("/api/bansos", express.json({ limit: "16kb" }), bansosRouter);
 app.use("/api/pengumuman", express.json({ limit: "16kb" }), pengumumanRouter);

@@ -6,7 +6,6 @@ import 'kategori.dart';
 import 'layanan_info.dart';
 import 'pengelolaan_toko.dart';
 import 'pesanan.dart';
-import 'transaksi.dart';
 import 'theme/app_theme.dart';
 
 class ShellPengelola extends StatefulWidget {
@@ -38,7 +37,11 @@ class _ShellPengelolaState extends State<ShellPengelola> {
         pengguna: widget.pengguna,
         onPilihTab: (i) => setState(() => tab = i),
       ),
-      1 => DaftarBarang(api: widget.api, role: role, keluar: widget.keluar),
+      1 => DaftarBarang(
+        api: widget.api,
+        role: role,
+        keluar: widget.keluar,
+      ),
       2 => DaftarPesanan(api: widget.api, toko: true),
       _ => _AkunPengelolaTab(
         api: widget.api,
@@ -156,20 +159,18 @@ class _DashboardTabState extends State<_DashboardTab> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () => bukaHalaman(
-                    LayarSaldo(
-                      api: widget.api,
-                      toko: true,
-                      bukaPesanan: (id) async {
-                        await bukaHalaman(
-                          DetailPesanan(api: widget.api, id: id, toko: true),
-                        );
-                      },
-                    ),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: hijauLembut,
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  icon: const Icon(Icons.point_of_sale),
-                  label: const Text('Meja kasir'),
+                  child: Text(
+                    pemilik
+                        ? 'Kelola katalog, kategori, pegawai, pesanan, dan informasi prioritas toko dari satu tempat.'
+                        : 'Periksa stok barang, konfirmasi pesanan masuk, verifikasi pembayaran, dan selesaikan pesanan.',
+                    style: const TextStyle(fontSize: 13, color: hijauTua),
+                  ),
                 ),
                 if (pemilik) ...[
                   const SizedBox(height: 14),
@@ -218,28 +219,13 @@ class _DashboardTabState extends State<_DashboardTab> {
                     _kartuKpi('Pesanan masuk', '${d['pesanan_masuk'] ?? 0}'),
                     if (pemilik) ...[
                       _kartuKpi('Kategori', '${d['jumlah_kategori'] ?? 0}'),
-                      _kartuKpi(
-                        'Pesanan selesai',
-                        '${d['pesanan_selesai'] ?? 0}',
-                      ),
+                      _kartuKpi('Pesanan selesai', '${d['pesanan_selesai'] ?? 0}'),
                       _kartuKpi('Pegawai', '${d['jumlah_pegawai'] ?? 0}'),
-                      _kartuKpi(
-                        'Stok menipis (≤5)',
-                        '${d['stok_menipis'] ?? 0}',
-                      ),
+                      _kartuKpi('Stok menipis (≤5)', '${d['stok_menipis'] ?? 0}'),
                     ] else ...[
-                      _kartuKpi(
-                        'Sedang diproses',
-                        '${d['pesanan_diproses'] ?? 0}',
-                      ),
-                      _kartuKpi(
-                        'Pesanan selesai',
-                        '${d['pesanan_selesai'] ?? 0}',
-                      ),
-                      _kartuKpi(
-                        'Stok menipis (≤5)',
-                        '${d['stok_menipis'] ?? 0}',
-                      ),
+                      _kartuKpi('Sedang diproses', '${d['pesanan_diproses'] ?? 0}'),
+                      _kartuKpi('Pesanan selesai', '${d['pesanan_selesai'] ?? 0}'),
+                      _kartuKpi('Stok menipis (≤5)', '${d['stok_menipis'] ?? 0}'),
                       _kartuKpi('Kategori', '${d['jumlah_kategori'] ?? 0}'),
                     ],
                   ],
@@ -459,9 +445,7 @@ class _AkunPengelolaTab extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.storefront_outlined, color: hijauUtama),
               title: Text(
-                pemilik
-                    ? 'Kelola info & rekening toko'
-                    : 'Lihat informasi toko',
+                pemilik ? 'Kelola info & rekening toko' : 'Lihat informasi toko',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               trailing: const Icon(Icons.chevron_right),

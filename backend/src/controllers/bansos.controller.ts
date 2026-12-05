@@ -59,6 +59,6 @@ export const daftarSemuaPengajuan: RequestHandler = async (_req, res) => {
 
 export const tinjauPengajuan: RequestHandler = async (req, res) => {
   const id = bilanganBulat(req.params.id, 1, "ID pengajuan bansos");
-  const data = await bansos.tinjauPengajuanBansos(id, req.body?.status, req.body?.verifikasi, req.body?.paket, res.locals.user.id);
+  const data = await bansos.tinjauPengajuanBansos(id, req.body?.status);
   res.json({ data });
 };
