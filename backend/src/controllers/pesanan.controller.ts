@@ -18,7 +18,7 @@ export const detail: RequestHandler = async (req, res) => {
   const id = bilanganBulat(req.params.id, 1, "ID pesanan");
   const akun = res.locals.user;
   const data = await layanan.ambilPesanan(id, akun.role === "warga" ? akun.id : undefined);
-  res.json({ data });
+  res.json({ data: {...data,boleh_refund:akun.role==="pemilik"} });
 };
 
 export const konfirmasi: RequestHandler = async (req, res) => {
@@ -35,7 +35,7 @@ export const siapDiambil: RequestHandler = async (req, res) => {
 
 export const bayar: RequestHandler = async (req, res) => {
   const id = bilanganBulat(req.params.id, 1, "ID pesanan");
-  const data = await layanan.verifikasiPembayaran(id);
+  const data = await layanan.verifikasiPembayaran(id, res.locals.user.id);
   res.json({ data });
 };
 

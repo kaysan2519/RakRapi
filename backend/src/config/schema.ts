@@ -6,6 +6,7 @@ import {
   decimal,
   int,
   mysqlEnum,
+  json,
   mysqlTable,
   tinyint,
   varchar,
@@ -50,12 +51,15 @@ export const pesanan = mysqlTable("pesanan", {
     "Dikonfirmasi",
     "Siap diambil",
     "Selesai",
+    "Dibatalkan",
   ])
     .notNull()
     .default("Menunggu konfirmasi"),
   metode_pembayaran: mysqlEnum("metode_pembayaran", [
     "Bayar di kasir",
     "Transfer bank",
+    "Saldo RakRapi",
+    "QR simulasi",
   ])
     .notNull()
     .default("Bayar di kasir"),
@@ -65,6 +69,11 @@ export const pesanan = mysqlTable("pesanan", {
   ])
     .notNull()
     .default("Belum dibayar"),
+  sidik_kiriman: char("sidik_kiriman", {length:64}),
+  antrean: mysqlEnum("antrean", ["Menunggu", "Dipanggil", "Selesai"]),
+  diterima_oleh: int("diterima_oleh", {unsigned:true}),
+  dibayar_pada: datetime("dibayar_pada", {mode:"string"}),
+  batas_qr: datetime("batas_qr", {mode:"string"}),
   total_rupiah: decimal("total_rupiah", { precision: 32, scale: 0 }).notNull(),
   dibuat: datetime("dibuat", { mode: "string" }).notNull().default(sql`CURRENT_TIMESTAMP`),
 });
@@ -115,6 +124,7 @@ export const programBansos = mysqlTable("program_bansos", {
   jenis_bantuan: varchar("jenis_bantuan", { length: 150 }).notNull().default(""),
   persyaratan: varchar("persyaratan", { length: 1000 }).notNull().default(""),
   kuota: int("kuota", { unsigned: true }).notNull().default(1),
+  aturan: json("aturan").$type<Record<string,string>>(),
   foto_key: varchar("foto_key", { length: 255 }),
   aktif: boolean("aktif").notNull().default(true),
   is_pinned: boolean("is_pinned").notNull().default(false),
@@ -126,6 +136,13 @@ export const pengajuanBansos = mysqlTable("pengajuan_bansos", {
   program_id: int("program_id", { unsigned: true }).notNull(),
   warga_id: int("warga_id", { unsigned: true }).notNull(),
   nama_pemohon: varchar("nama_pemohon", { length: 100 }).notNull(),
+  kondisi: json("kondisi").$type<Record<string,string>>(),
+  verifikasi: varchar("verifikasi", {length:500}),
+  pemeriksa: int("pemeriksa", {unsigned:true}),
+  kode_ambil: char("kode_ambil", {length:23}),
+  diserahkan: datetime("diserahkan", {mode:"string"}),
+  penyerah: int("penyerah", {unsigned:true}),
+  paket_disetujui: varchar("paket_disetujui", {length:300}),
   keterangan: varchar("keterangan", { length: 1000 }).notNull(),
   status: mysqlEnum("status", [
     "Menunggu verifikasi",

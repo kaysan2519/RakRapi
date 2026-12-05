@@ -188,3 +188,24 @@ node --env-file=.env --test test/katalog.cjs
 
 Seluruh runner memakai database dan akun sementara yang dibuat lalu dihapus otomatis
 setelah selesai, sehingga data asli `rakrapi` tidak pernah berubah.
+
+### Saldo, antrean, refund dan distribusi bansos
+
+Jalankan `database/10_transaksi_dan_distribusi.sql` sekali pada skema yang telah menerima migrasi 09, sebelum mengaktifkan backend baru. Migrasi mempertahankan data lama dan menyiapkan antrean untuk pesanan tunai. Pemilik perlu mengecek catatan penyerahan sebelum menerbitkan kode untuk persetujuan bansos lama.
+
+| Rute di bawah `/api` | Akses | Hasil |
+|---|---|---|
+| GET /transaksi/saldo | Pembeli atau kasir | Saldo dan mutasi pribadi, atau daftar top-up yang perlu diperiksa kasir |
+| POST /transaksi/topup | Pembeli | Permintaan dengan nominal, metode dan kunci pengiriman |
+| POST /transaksi/topup/:kode/terima | Kasir atau pemilik | Konfirmasi uang diterima dan penambahan saldo atomik |
+| GET /transaksi/kode/:kode | Pemilik transaksi atau kasir | Pemeriksaan identitas transaksi tanpa mengubah status |
+| GET /transaksi/antrean, POST /transaksi/antrean/:id/panggil | Kasir atau pemilik | Daftar antrean dan pemanggilan |
+| POST /transaksi/pesanan/:id/kasir | Pemilik pesanan | Lanjutkan pesanan simulasi sebagai pembayaran tunai |
+| POST /transaksi/pesanan/:id/refund | Pemilik toko | Catat refund per barang, alasan, dan bukti melalui metode asal |
+| POST /bansos/pengajuan/:id/serahkan | Pemilik toko | Verifikasi kode pembeli dan catat satu penyerahan |
+
+Checkout saldo memakai `POST /pesanan` yang sama. Pembayaran tunai atau transfer tetap diverifikasi melalui `PATCH /pesanan/:id/bayar`. Untuk pembayaran eksternal, pemilik mencatat bukti setelah dana benar-benar dikembalikan. Nominal dihitung dari harga dan jumlah pesanan asli. Penambahan stok hanya berlaku bagi barang layak jual yang benar-benar kembali.
+
+QR simulasi berlaku 30 menit dan dapat diperiksa dengan pemindai QR biasa. Pindai atau salin kode lalu gunakan pencarian pada Meja kasir. Pemindaian tidak memindahkan uang. Untuk pengambilan bansos, masukkan kode pada pengajuan yang disetujui.
+
+Pengujian integrasi baru memakai skema `rakrapi_qa_*` khusus. Dengan konfigurasi QA terpisah, jalankan `node --env-file=private/transaksi-qa.env --test test/transaksi.cjs` setelah build. Seluruh nominal, stok, dan penyerahan dalam pengujian tercatat di skema QA.
